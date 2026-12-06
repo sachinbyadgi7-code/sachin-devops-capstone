@@ -1,0 +1,39 @@
+---
+- name: Install Docker and Deploy Containerized Web App on AWS EC2
+  hosts: prod_servers
+  become: yes
+
+  tasks:
+    - name: Update apt and install Docker
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is running and enabled
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Create app directory on AWS server
+      file:
+        path: /opt/sachin-app
+        state: directory
+
+    - name: Copy index.html and Dockerfile to AWS server
+      copy:
+        src: "{{ item }}"
+        dest: "/opt/sachin-app/{{ item }}"
+      loop:
+        - index.html
+        - Dockerfile
+
+    - name: Build custom Docker image on AWS server
+      command: docker build -t sachin-capstone-app:v1 /opt/sachin-app
+
+    - name: Stop any old running container (if exists)
+      shell: docker rm -f sachin-web || true
+
+    - name: Run production container on Port 80
+      command: docker run -d --name sachin-web -p 80:80 sachin-capstone-app:v1
